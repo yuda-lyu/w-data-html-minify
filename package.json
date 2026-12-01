@@ -1,10 +1,10 @@
 {
   "name": "w-data-html-minify",
-  "version": "1.0.75",
+  "version": "1.0.76",
   "main": "dist/w-data-html-minify.umd.js",
   "dependencies": {
     "html-minifier": "^4.0.0",
-    "wsemi": "^1.9.91"
+    "wsemi": "^1.9.92"
   },
   "devDependencies": {
     "w-package-tools": "^1.1.33"
