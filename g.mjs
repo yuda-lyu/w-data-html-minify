@@ -8,8 +8,8 @@ let hin = `
     <body>abc</body>
 </html>
 `
-let hout = wdhm(hin)
+let hout = await wdhm(hin)
 console.log(hout)
 // => <html><head></head><body>abc</body></html>
 
-//node g.test.minify.mjs
+//node g.mjs

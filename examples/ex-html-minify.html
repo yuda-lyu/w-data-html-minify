@@ -10,7 +10,6 @@
         
         <script src="https://yuda-lyu.github.io/wsemi/dist/wsemi.umd.js"></script>
     
-        <script _src="../src/htmlminifier.min.js"></script>
         <script src="../dist/w-data-html-minify.umd.js"></script>
 
     </head>
@@ -67,15 +66,20 @@
             let wdhm = window['w-data-html-minify']
             // console.log(wdhm)
             
-            function cv(mode){
+            async function cv(mode){
                 // console.log(mode)
-            
+
                 let hin = document.querySelector('#src').value
 
                 let hout = ''
 
                 if(mode.indexOf('minify')>=0){
-                    hout = wdhm(hin)
+                    try {
+                        hout = await wdhm(hin)
+                    }
+                    catch (err) {
+                        hout = err.message
+                    }
                     // console.log('wdhm',hout)
                 }
                 if(mode.indexOf('base64')>=0){

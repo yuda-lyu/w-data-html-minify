@@ -16,7 +16,11 @@ async function rp() {
         // bNodePolyfill: true,
         // bMinify: false,
         globals: {
-            'html-minifier': 'html-minifier', //編譯給前端用的html-minifier為官方打包後js檔(轉b64再於前端載入), 不使用node版故需剔除
+            //html-minifier 5.4.1核心打包進dist(Node與瀏覽器共用); 其於執行期以import()載入之重依賴不打包, 於Node由使用端之node_modules解析
+            'lightningcss': 'lightningcss',
+            'terser': 'terser',
+            'svgo': 'svgo',
+            '@swc/core': 'swc',
             'os': 'os',
             'http': 'http',
             'https': 'https',
@@ -25,7 +29,10 @@ async function rp() {
             'fs': 'fs',
         },
         external: [
-            'html-minifier',
+            'lightningcss',
+            'terser',
+            'svgo',
+            '@swc/core',
             'os',
             'http',
             'https',
@@ -33,6 +40,12 @@ async function rp() {
             'path',
             'fs',
         ],
+        replace: {
+            //html-minifier 5.4.1於minify首次呼叫時無守衛讀此三個環境變數(src/htmlminifier.js之initCaches), 瀏覽器無process即拋錯; 換為undefined即用其預設快取大小
+            'process.env.HM_CACHE_CSS': 'undefined',
+            'process.env.HM_CACHE_JS': 'undefined',
+            'process.env.HM_CACHE_SVG': 'undefined',
+        },
     })
         .catch((err) => {
             //建置失敗須以非0結束, 使發布流程得知

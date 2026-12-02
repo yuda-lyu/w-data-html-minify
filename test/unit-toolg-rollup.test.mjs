@@ -5,8 +5,9 @@ import { createRequire } from 'module'
 import { mkCopy, rmCopy, runNode } from './tools/runInCopy.mjs'
 
 
-//規格來源: C:/opensrcOper/dspec/自有套件之發布與建置腳本.md 規則4(gDistRollup.mjs: fdSrc='./src', fdTar='./dist', 相對cwd, 選項寫於本檔), 規則3(A型建置dist之最後一支為toolg/gDistRollup.mjs)
-//套件側要求: package.json main為dist/w-data-html-minify.umd.js; src/_importHtmlminifierNode.mjs說明node端引用官方html-minifier, 故編譯產物不得內含之而須維持external(前端另以b64注入版本)
+//規格來源: 跨套件規格〈自有套件之發布與建置腳本〉規則4(gDistRollup.mjs: fdSrc='./src', fdTar='./dist', 相對cwd, 選項寫於本檔)、規則3(A型建置dist之最後一支為toolg/gDistRollup.mjs)
+//套件側要求(規則帳本R-BUILD): package.json main為dist/w-data-html-minify.umd.js; html-minifier 5.4.1核心打包進dist(Node與瀏覽器共用單一程式碼路徑), 其執行期以import()載入之terser、lightningcss、svgo、@swc/core不打包;
+//html-minifier首次呼叫時讀之process.env.HM_CACHE_CSS、HM_CACHE_JS、HM_CACHE_SVG於建置時以w-package-tools之replace換為undefined
 //測試方式: 規則4, 把所需檔複製到test/_tmp/<名>/並以cwd=副本執行toolg腳本
 describe('toolg/gDistRollup.mjs', function() {
 
@@ -35,13 +36,24 @@ describe('toolg/gDistRollup.mjs', function() {
         assert.strict.equal(fs.existsSync(`${fpJs}.map`), true)
     })
 
-    it('UMD外部模組僅html-minifier, 且三種載入方式(CJS/AMD/全域)皆引用外部之html-minifier而非內含', function() {
+    it('html-minifier核心已打包(產物不引用外部之html-minifier), 執行期之重依賴維持動態import, 不載入node內建模組', function() {
         let c = fs.readFileSync(fpJs, 'utf8')
-        assert.strict.equal(c.includes('require("html-minifier")'), true)
-        assert.strict.equal(c.includes('define(["html-minifier"]'), true)
-        assert.strict.equal(c.includes('["html-minifier"]'), true)
+        //R-BUILD: 單一程式碼路徑, 不再external html-minifier(CJS/AMD/全域三種寫法皆不得出現)
+        assert.strict.equal(c.includes('require("html-minifier")'), false)
+        assert.strict.equal(c.includes('define(["html-minifier"]'), false)
+        assert.strict.equal(c.includes('["html-minifier"]'), false)
+        //R-BUILD: terser、lightningcss、svgo不打包, 由Node執行期import()自使用端之node_modules解析
+        for (let k of ['terser', 'lightningcss', 'svgo']) {
+            assert.strict.equal(c.includes(`import("${k}")`), true, `import("${k}") should stay external`)
+        }
         //gDistRollup.mjs所列之node內建模組(os,http,https,url,path,fs)為external, 產物不應在載入時require它們
         assert.strict.equal(/require\((["'])(?:os|http|https|url|path|fs)\1\)/.test(c), false)
+    })
+
+    it('產物不含process.env.HM_CACHE_(建置時已替換; 瀏覽器無process)', function() {
+        let c = fs.readFileSync(fpJs, 'utf8')
+        assert.strict.equal(c.includes('process.env.HM_CACHE_'), false)
+        assert.strict.equal(c.includes('HM_CACHE_'), false)
     })
 
     it('產物版本banner為副本package.json之name與version', function() {
@@ -50,7 +62,7 @@ describe('toolg/gDistRollup.mjs', function() {
         assert.strict.equal(c.startsWith(`/*!\n * ${pkg.name} v${pkg.version}\n`), true)
     })
 
-    it('以node載入產物, 匯出為函數並壓縮HTML(同test/minify.test.mjs之輸入輸出)', function() {
+    it('以node載入產物, 匯出為函數, 回傳Promise並壓縮HTML(同test/minify.test.mjs之輸入輸出)', async function() {
         let hin = `
         <html>
             <head></head>
@@ -61,7 +73,16 @@ describe('toolg/gDistRollup.mjs', function() {
         let require = createRequire(import.meta.url)
         let wdhm = require(fpJs)
         assert.strict.equal(typeof wdhm, 'function')
-        assert.strict.equal(wdhm(hin), hout)
+        let p = wdhm(hin)
+        assert.strict.equal(p instanceof Promise, true)
+        assert.strict.equal(await p, hout)
+    })
+
+    it('以node載入產物, minifyJS、minifyCSS給true時有效(重依賴於執行期解析)', async function() {
+        let require = createRequire(import.meta.url)
+        let wdhm = require(fpJs)
+        assert.strict.equal(await wdhm('<script>var a = 1;  var b = 2;</script>', { minifyJS: true }), '<script>var a=1,b=2</script>')
+        assert.strict.equal(await wdhm('<style>body { color : red ; margin : 0px }</style>', { minifyCSS: true }), '<style>body{color:red;margin:0}</style>')
     })
 
 })
