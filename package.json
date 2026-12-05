@@ -1,13 +1,13 @@
 {
   "name": "w-data-html-minify",
-  "version": "1.0.80",
+  "version": "1.0.81",
   "main": "dist/w-data-html-minify.umd.js",
   "engines": {
     "node": ">=22.13"
   },
   "dependencies": {
     "html-minifier": "5.4.1",
-    "wsemi": "^1.9.95"
+    "wsemi": "^1.9.103"
   },
   "devDependencies": {
     "w-package-tools": "^1.1.34",
