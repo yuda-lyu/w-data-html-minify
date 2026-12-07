@@ -1,17 +1,18 @@
 {
   "name": "w-data-html-minify",
-  "version": "1.0.83",
+  "version": "1.0.84",
+  "description": "前後端皆可用之 HTML 壓縮(minify)工具",
   "main": "dist/w-data-html-minify.umd.js",
   "engines": {
     "node": ">=22.13"
   },
   "dependencies": {
     "html-minifier": "5.4.1",
-    "wsemi": "^1.9.106"
+    "wsemi": "^1.9.107"
   },
   "devDependencies": {
-    "w-package-tools": "^1.1.36",
-    "w-playwright": "^1.0.11"
+    "w-package-tools": "^1.1.37",
+    "w-playwright": "^1.0.12"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
@@ -27,7 +28,10 @@
     "html",
     "minify",
     "borwser",
-    "nodejs"
+    "nodejs",
+    "HTML壓縮",
+    "html-minifier",
+    "壓縮"
   ],
   "author": "yuda-lyu(semisphere)",
   "license": "MIT"
