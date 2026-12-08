@@ -1,6 +1,6 @@
 {
   "name": "w-data-html-minify",
-  "version": "1.0.85",
+  "version": "1.0.86",
   "description": "前後端皆可用之 HTML 壓縮(minify)工具",
   "main": "dist/w-data-html-minify.umd.js",
   "engines": {
@@ -8,11 +8,11 @@
   },
   "dependencies": {
     "html-minifier": "5.4.1",
-    "wsemi": "^1.9.108"
+    "wsemi": "^1.9.109"
   },
   "devDependencies": {
-    "w-package-tools": "^1.1.39",
-    "w-playwright": "^1.0.13"
+    "w-package-tools": "^1.1.40",
+    "w-playwright": "^1.0.14"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
