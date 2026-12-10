@@ -1,13 +1,13 @@
 {
   "name": "w-data-html-minify",
-  "version": "1.0.89",
+  "version": "1.0.90",
   "description": "前後端皆可用之 HTML 壓縮(minify)工具",
   "main": "dist/w-data-html-minify.umd.js",
   "engines": {
     "node": ">=22.13"
   },
   "dependencies": {
-    "html-minifier": "5.4.1",
+    "html-minifier": "5.5.1",
     "wsemi": "^1.9.112"
   },
   "devDependencies": {
