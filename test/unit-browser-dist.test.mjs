@@ -6,7 +6,7 @@ import { cases } from './tools/htmlCases.mjs'
 import { mkCopy, rmCopy, runNode } from './tools/runInCopy.mjs'
 
 
-//規格來源: 本套件定位「前後端皆可用」; README〈Next release〉: Node與瀏覽器共用同一份html-minifier 5.4.1核心(單一程式碼路徑), 瀏覽器不注入全域require、html-minifier;
+//規格來源: 本套件定位「前後端皆可用」; README〈1.0.79 之升級說明〉: Node與瀏覽器共用同一份html-minifier核心(單一程式碼路徑), 瀏覽器不注入全域require、html-minifier;
 //JSDoc: 瀏覽器下minifyJS、minifyCSS、minifySVG只收假值或函數, 其他真值reject 'invalid opt.<鍵>: must be false or a function in browser'(裁定5甲)
 //測試方式: 以副本執行toolg/gDistRollup.mjs產dist(跨套件規格〈自有套件之發布與建置腳本〉規則4), 於w-playwright之headless shell一次啟動、逐案開新分頁載入該dist
 //瀏覽器之取得: before內ensureChromium(未安裝時安裝一次, 時限依w-playwright之LAUNCH_HOOK_TIMEOUT_MS), 其後以autoInstall預設關啟動; 取不到即失敗, 不略過

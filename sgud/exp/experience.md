@@ -8,6 +8,12 @@
 - 以副本測試 toolg 腳本時,副本須放在套件內(`test/_tmp/<名>/`),腳本與 rollup 才解析得到套件根的 `node_modules`(`w-package-tools`、`wsemi`、`html-minifier`);`rollupFile` 以 cwd 的 `package.json` 取版本,副本須含 `package.json`.
 - jsdoc 重產 `docs/` 後,`docs/*.html` 的差異只有末行產生時間戳記;`dist/` 在相同原始碼與依賴下可位元組重現.
 
+## html-minifier 5.5.x 升版(2026-12-16 升 5.5.3)
+
+- 既有 18 案與本套件內之 html 檔在 5.5.1 與 5.5.3 下輸出完全相同,上游之行為修正(`<pre>` 內行內元素結尾之換行、帶空白之 `script`／`style` 之 `type`)只在針對性輸入上出現:**語料相同不代表輸出不變**,須逐條讀兩版 `src/` 差異、自擬觸發輸入,並在舊版上先見紅.
+- 比對作法:`npm pack` 取各版解開,直接 `import` 其 `src/htmlminifier.js`,以本套件之預設選項跑同一批輸入;比對工具先以一筆已知會不同之輸入自檢.
+- JSDoc 中之 html-minifier 版本字樣經 `modifyReadme` 與 jsdoc 帶入 README 之 API 表與 `docs/`,升版時一併改 `src/` 之 JSDoc,再重跑發布列之建置步驟.
+
 ## html-minifier 5.x(2026-12-02 升 5.4.1)
 
 - 5.x 只有 ESM(`exports` 只 `import`)、無官方瀏覽器建置,`minify` 為 async;重依賴(terser、lightningcss、svgo、@swc/core)以 `import()` 惰性載入,打包時列 external,瀏覽器下其選項給真值會靜默不壓縮,故包裝層於非 Node 拒收.

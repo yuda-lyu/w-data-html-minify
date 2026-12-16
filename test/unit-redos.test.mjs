@@ -2,7 +2,7 @@ import assert from 'assert'
 import wdhm from '../src/WDataHtmlMinify.mjs'
 
 
-//規格來源: README〈Next release〉(升html-minifier 5.4.1以修GHSA-9wmg-23wv-h297: ignored與custom fragment內容之O(n²)回溯; 4.0.0另有GHSA-pfq8-rq6v-vf5m)
+//規格來源: README〈1.0.79 之升級說明〉(升html-minifier 5.4.1以修GHSA-9wmg-23wv-h297: ignored與custom fragment內容之O(n²)回溯; 4.0.0另有GHSA-pfq8-rq6v-vf5m)
 //以相對成長斷言, 不以絕對毫秒: 輸入長度乘4時耗時之比, 二次成長約16倍, 線性約4倍以內; 各長度取5次之中位數以抑制單次之排程抖動
 //形狀為自擬(公告未附PoC): html-minifier預設ignoreCustomFragments之<% %>片段內含長空白, 閉合與未閉合各一
 

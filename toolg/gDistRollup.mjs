@@ -16,7 +16,7 @@ async function rp() {
         // bNodePolyfill: true,
         // bMinify: false,
         globals: {
-            //html-minifier 5.4.1核心打包進dist(Node與瀏覽器共用); 其於執行期以import()載入之重依賴不打包, 於Node由使用端之node_modules解析
+            //html-minifier 5.x核心打包進dist(Node與瀏覽器共用); 其於執行期以import()載入之重依賴不打包, 於Node由使用端之node_modules解析
             'lightningcss': 'lightningcss',
             'terser': 'terser',
             'svgo': 'svgo',
@@ -41,7 +41,7 @@ async function rp() {
             'fs',
         ],
         replace: {
-            //html-minifier 5.4.1於minify首次呼叫時無守衛讀此三個環境變數(src/htmlminifier.js之initCaches), 瀏覽器無process即拋錯; 換為undefined即用其預設快取大小
+            //html-minifier 5.x於minify首次呼叫時無守衛讀此三個環境變數(src/htmlminifier.js之initCaches), 瀏覽器無process即拋錯; 換為undefined即用其預設快取大小
             'process.env.HM_CACHE_CSS': 'undefined',
             'process.env.HM_CACHE_JS': 'undefined',
             'process.env.HM_CACHE_SVG': 'undefined',

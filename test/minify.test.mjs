@@ -11,7 +11,7 @@ import { fdRoot } from './tools/runInCopy.mjs'
 let fdHm = path.dirname(createRequire(path.join(fdRoot, 'src', 'WDataHtmlMinify.mjs')).resolve('html-minifier/package.json'))
 
 
-//規格來源: src/WDataHtmlMinify.mjs之JSDoc、README〈Next release〉, 規則帳本R-TEST T1、R-BREAK;
+//規格來源: src/WDataHtmlMinify.mjs之JSDoc、README〈Next release〉與〈1.0.79 之升級說明〉, 規則帳本R-TEST T1、R-BREAK;
 //跨套件規格〈輸入參數之檢測機制〉§4 V4、V5、V6、V7、V9、V11, §5.1(回傳Promise者以reject為失敗通道), §6 V19、V20
 
 
@@ -111,10 +111,38 @@ describe('minify 預設選項', function() {
         assert.strict.equal(r, '<!doctype html><html><body><a href="x" title="y">z</a></body></html>')
     })
 
-    it('pre內容以換行(與縮排)結尾者其尾端被移除(README〈Next release〉所列之輸出差異)', async function() {
-        //README〈Next release〉: <pre>尾端之換行與縮排被移除, 無選項可還原(裁定3甲, 接受); textarea不受影響
+    it('pre內容以換行(與縮排)結尾者其尾端被移除(README〈1.0.79 之升級說明〉所列之輸出差異)', async function() {
+        //README〈1.0.79 之升級說明〉: <pre>尾端之換行與縮排被移除, 無選項可還原(裁定3甲, 接受); textarea不受影響
         assert.strict.equal(await wdhm('<pre>\n  a\n  </pre>'), '<pre>\n  a</pre>')
         assert.strict.equal(await wdhm('<textarea>\nabc\n</textarea>'), '<textarea>\nabc\n</textarea>')
+    })
+
+    it('pre內行內元素結尾之換行, 其後仍有內容者保留(其為可見之分行)', async function() {
+        //README〈Next release〉: 只移除緊接</pre>之前(其後只剩結束標籤)之換行; 行內元素結尾之換行後仍有文字或元素者保留(html-minifier 5.5.2起)
+        assert.strict.equal(await wdhm('<pre><b>a\n</b>b</pre>'), '<pre><b>a\n</b>b</pre>')
+        assert.strict.equal(await wdhm('<pre><span>line1\n  </span>line2</pre>'), '<pre><span>line1\n  </span>line2</pre>')
+        assert.strict.equal(await wdhm('<pre><code>x = 1\n</code><code>y = 2\n</code></pre>'), '<pre><code>x = 1\n</code><code>y = 2</code></pre>')
+        //緊接</pre>者仍移除
+        assert.strict.equal(await wdhm('<pre><b>a\n</b></pre>'), '<pre><b>a</b></pre>')
+    })
+
+    it('script之type只含空白, 或module、importmap帶前後空白者為資料區塊, 照寫法保留, 不刪除亦不修剪為可執行', async function() {
+        //README〈Next release〉: type依瀏覽器規則判定(html-minifier 5.5.3起); 瀏覽器不執行該等區塊, 刪除或修剪type會使其變為可執行
+        assert.strict.equal(await wdhm('<script type=" ">a()</script>'), '<script type=" ">a()</script>')
+        assert.strict.equal(await wdhm('<script type=" module ">b()</script>'), '<script type=" module ">b()</script>')
+        assert.strict.equal(await wdhm('<script type="module ">b()</script>'), '<script type="module ">b()</script>')
+        assert.strict.equal(await wdhm('<script type=" importmap">{}</script>'), '<script type=" importmap">{}</script>')
+        //可執行之JavaScript MIME型別帶空白者仍視為預設而移除
+        assert.strict.equal(await wdhm('<script type=" text/javascript ">a()</script>'), '<script>a()</script>')
+    })
+
+    it('script之language使其不可執行時保留type; style之type帶空白者不刪除', async function() {
+        //README〈Next release〉(html-minifier 5.5.3起): 刪除type後由language決定是否執行, language非javascript時保留type; style之type依原字串判定
+        assert.strict.equal(await wdhm('<script type="text/javascript" language="vbscript">a()</script>'), '<script type="text/javascript" language="vbscript">a()</script>')
+        assert.strict.equal(await wdhm('<style type=" text/css ">a{}</style>'), '<style type=" text/css ">a{}</style>')
+        assert.strict.equal(await wdhm('<style type=" ">a{}</style>'), '<style type=" ">a{}</style>')
+        //link之type照舊修剪後判定
+        assert.strict.equal(await wdhm('<link rel="stylesheet" type=" text/css " href="a.css">'), '<link rel="stylesheet" href="a.css">')
     })
 
 })
