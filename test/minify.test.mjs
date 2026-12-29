@@ -11,7 +11,7 @@ import { fdRoot } from './tools/runInCopy.mjs'
 let fdHm = path.dirname(createRequire(path.join(fdRoot, 'src', 'WDataHtmlMinify.mjs')).resolve('html-minifier/package.json'))
 
 
-//規格來源: src/WDataHtmlMinify.mjs之JSDoc、README〈Next release〉與〈1.0.79 之升級說明〉, 規則帳本R-TEST T1、R-BREAK;
+//規格來源: src/WDataHtmlMinify.mjs之JSDoc、README〈選項〉與〈Breaking changes〉, 規則帳本R-TEST T1、R-BREAK; 選項值之檢測、快照與回呼之錯誤另見test/unit-opt.test.mjs
 //跨套件規格〈輸入參數之檢測機制〉§4 V4、V5、V6、V7、V9、V11, §5.1(回傳Promise者以reject為失敗通道), §6 V19、V20
 
 
@@ -118,7 +118,7 @@ describe('minify 預設選項', function() {
     })
 
     it('pre內行內元素結尾之換行, 其後仍有內容者保留(其為可見之分行)', async function() {
-        //README〈Next release〉: 只移除緊接</pre>之前(其後只剩結束標籤)之換行; 行內元素結尾之換行後仍有文字或元素者保留(html-minifier 5.5.2起)
+        //README〈Breaking changes〉: 只移除緊接</pre>之前(其後只剩結束標籤)之換行; 行內元素結尾之換行後仍有文字或元素者保留(html-minifier 5.5.2起)
         assert.strict.equal(await wdhm('<pre><b>a\n</b>b</pre>'), '<pre><b>a\n</b>b</pre>')
         assert.strict.equal(await wdhm('<pre><span>line1\n  </span>line2</pre>'), '<pre><span>line1\n  </span>line2</pre>')
         assert.strict.equal(await wdhm('<pre><code>x = 1\n</code><code>y = 2\n</code></pre>'), '<pre><code>x = 1\n</code><code>y = 2</code></pre>')
@@ -127,7 +127,7 @@ describe('minify 預設選項', function() {
     })
 
     it('script之type只含空白, 或module、importmap帶前後空白者為資料區塊, 照寫法保留, 不刪除亦不修剪為可執行', async function() {
-        //README〈Next release〉: type依瀏覽器規則判定(html-minifier 5.5.3起); 瀏覽器不執行該等區塊, 刪除或修剪type會使其變為可執行
+        //README〈Breaking changes〉: type依瀏覽器規則判定(html-minifier 5.5.3起); 瀏覽器不執行該等區塊, 刪除或修剪type會使其變為可執行
         assert.strict.equal(await wdhm('<script type=" ">a()</script>'), '<script type=" ">a()</script>')
         assert.strict.equal(await wdhm('<script type=" module ">b()</script>'), '<script type=" module ">b()</script>')
         assert.strict.equal(await wdhm('<script type="module ">b()</script>'), '<script type="module ">b()</script>')
@@ -137,13 +137,34 @@ describe('minify 預設選項', function() {
     })
 
     it('script之language使其不可執行時保留type; style之type帶空白者不刪除', async function() {
-        //README〈Next release〉(html-minifier 5.5.3起): 刪除type後由language決定是否執行, language非javascript時保留type; style之type依原字串判定
+        //README〈Breaking changes〉(html-minifier 5.5.3起): 刪除type後由language決定是否執行, language非javascript時保留type; style之type依原字串判定
         assert.strict.equal(await wdhm('<script type="text/javascript" language="vbscript">a()</script>'), '<script type="text/javascript" language="vbscript">a()</script>')
         assert.strict.equal(await wdhm('<style type=" text/css ">a{}</style>'), '<style type=" text/css ">a{}</style>')
         assert.strict.equal(await wdhm('<style type=" ">a{}</style>'), '<style type=" ">a{}</style>')
         //link之type照舊修剪後判定
         assert.strict.equal(await wdhm('<link rel="stylesheet" type=" text/css " href="a.css">'), '<link rel="stylesheet" href="a.css">')
     })
+
+    //README〈Breaking changes〉html-minifier 5.5.3 → 5.6.1之差異表, 逐列各一案: [名稱, 輸入, 選項, 輸出]
+    let diffs561 = [
+        ['標籤名稱含@等字元者視為整個名稱', '<div><textarea@x> a  b </textarea@x>  c</div>', undefined, '<div><textarea@x>a b</textarea@x>c</div>'],
+        ['結尾標籤之屬性值含>者, 於標籤真正之結尾結束', '<p>a</b title="><i>x">  b</p>', undefined, '<p>a</b> b</p>'],
+        ['noscript之註解內含自己之結尾標籤者, 自該處起照輸入保留', '<p>a  b</p><noscript><!-- </noscript> -->  b</noscript>', undefined, '<p>a b</p><noscript><!-- </noscript> -->  b</noscript>'],
+        ['minifyURLs: 同一來源之網址改為自根起之路徑', '<a href="https://example.com/blog/post.html">x</a>', { minifyURLs: 'https://example.com/blog/' }, '<a href="/blog/post.html">x</a>'],
+        ['minifyURLs: 相對路徑照輸入保留', '<a href="post.html">x</a><a href="../c.html">y</a>', { minifyURLs: 'https://example.com/blog/' }, '<a href="post.html">x</a><a href="../c.html">y</a>'],
+        ['minifyCSS: 含無法解析部分之樣式表整份照輸入保留', '<style>a { color : red ; *zoom : 1 }  b { margin : 0px }</style>', { minifyCSS: true }, '<style>a { color : red ; *zoom : 1 }  b { margin : 0px }</style>'],
+        ['minifyCSS: 含無法解析部分之style屬性整份照輸入保留', '<p style="color : red ; *zoom : 1">x</p>', { minifyCSS: true }, '<p style="color : red ; *zoom : 1">x</p>'],
+        ['preset comprehensive: 不合併相鄰之指令碼', '<script>a()</script><script>b()</script>', { preset: 'comprehensive', minifyJS: false }, '<script>a()</script><script>b()</script>'],
+        ['preset comprehensive加mergeScripts: 合併', '<script>a()</script><script>b()</script>', { preset: 'comprehensive', minifyJS: false, mergeScripts: true }, '<script>a();b()</script>'],
+        ['continueOnParseError: 無法解析之標籤起照輸入保留', '<p>a  b</p><div <span>c  d</div>', { continueOnParseError: true }, '<p>a b</p><div <span>c  d</div>'],
+        ['mergeStyles: 帶id者不合併', '<style>a{color:red}</style><style id="x">b{color:red}</style>', { mergeStyles: true }, '<style>a{color:red}</style><style id="x">b{color:red}</style>'],
+        ['mergeRemovingIDs: 帶id者亦合併並移除其id', '<style>a{color:red}</style><style id="x">b{color:red}</style>', { mergeStyles: true, mergeRemovingIDs: true }, '<style>a{color:red}b{color:red}</style>'],
+    ]
+    for (let [name, h, opt, out] of diffs561) {
+        it(`html-minifier 5.6.1: ${name}`, async function() {
+            assert.strict.equal(await wdhm(h, opt), out)
+        })
+    }
 
 })
 
@@ -171,19 +192,20 @@ describe('minify opt之檢測', function() {
     }
 
     it('html-minifier之有效選項名(已安裝版之全部)各給一次皆不被拒', async function() {
-        //V7: 以html-minifier 5.4.1之optionDefinitions(加optionKeysExtra)為白名單
+        //V7: 以已安裝之html-minifier之optionDefinitions(加optionKeysExtra)為白名單
         let ks = await installedKeys()
-        assert.ok(ks.length >= 54, 'installed html-minifier option list is unexpectedly short')
+        assert.ok(ks.length >= 62, 'installed html-minifier option list is unexpectedly short')
         for (let k of ks) {
-            //只判是否被本套件之鍵名檢測拒絕; 值之檢測屬html-minifier(V8, 如canCollapseWhitespace須為函數, 給false由其拋錯而為'can not minify h')
+            //只判是否被本套件之鍵名檢測拒絕('invalid opt: must only have keys …'); 值之檢測見test/unit-opt.test.mjs(如maxInputLength給false為'invalid opt.maxInputLength: …')
             let m = await rejMsg(wdhm('<p class="b a">x</p>', { [k]: false }))
-            assert.ok(m === null || !m.startsWith('invalid opt.'), `opt.${k} should not be rejected by the key check`)
+            assert.ok(m === null || !m.startsWith('invalid opt: '), `opt.${k} should not be rejected by the key check`)
         }
     })
 
     it('白名單外之鍵給了即reject(含4.0.0之選項、拼錯、原型鍵), 被接受之鍵皆為已安裝版之有效選項', async function() {
-        //V7: 白名單外之鍵給了即拒; 訊息'invalid opt.<鍵>: must be an option of html-minifier'
-        let ks = new Set(await installedKeys())
+        //V7: 白名單外之鍵給了即拒; 訊息'invalid opt: must only have keys <有效之鍵>'(不列傳入之鍵名); debug、funLog為本套件之鍵; 已移除或改名者另有訊息
+        let ks = new Set([...await installedKeys(), 'debug', 'funLog'])
+        let ksRemoved = new Set(removed.map((x) => x[0]))
         let r4 = fs.readFileSync(path.join(fdHm, 'README.md'), 'utf8') //5.x之README, 取其表列之鍵併入候選
         let cand = [
             //html-minifier 4.0.0 README之38個選項
@@ -200,22 +222,33 @@ describe('minify opt之檢測', function() {
             let o = JSON.parse(`{"${k}":false}`) //__proto__須為自有鍵
             let m = await rejMsg(wdhm('<p>x</p>', o))
             if (ks.has(k)) {
-                assert.ok(m === null || !m.startsWith('invalid opt.'), `opt.${k} is an installed option and should not be rejected by the key check`)
+                assert.ok(m === null || !m.startsWith('invalid opt: '), `opt.${k} is a valid option and should not be rejected by the key check`)
             }
             else {
-                assert.ok(m !== null && m.startsWith(`invalid opt.${k}: `), `opt.${k} is not an installed option and should be rejected by the key check`)
+                assert.ok(m !== null && m.startsWith(ksRemoved.has(k) ? `invalid opt.${k}: removed` : 'invalid opt: must only have keys cacheCSS, cacheJS, '), `opt.${k} is not a valid option and should be rejected by the key check`)
                 nRej++
             }
         }
         assert.ok(nRej >= 15, 'too few candidates were rejected')
-        assert.strict.equal(await rejMsg(wdhm('<p>x</p>', { abc: 1 })), 'invalid opt.abc: must be an option of html-minifier')
     })
 
-    it('opt非一般物件或不可讀時視為未給, 結果同未給opt', async function() {
-        //V4: opt給了而非一般物件(陣列、函數、字串、類別實例、Map)或判型即拋錯(已撤銷之Proxy)時, 一般之鍵全部視為未給
+    it('opt給了而非一般物件或不可讀即reject, undefined與null為未給', async function() {
+        //V4: opt給了而非一般物件(陣列、函數、數字、字串、類別實例、Map)或判型即拋錯(已撤銷之Proxy)時, 讀嚴格鍵者拒收
         let h = '<p class="b a">  x  </p>'
         let def = await wdhm(h)
         assert.strict.equal(def, '<p class="a b">x</p>')
+        for (let o of [undefined, null]) {
+            assert.strict.equal(await wdhm(h, o), def)
+        }
+        let rejOf = async (o) => {
+            try {
+                await wdhm(h, o)
+            }
+            catch (err) {
+                return err.message
+            }
+            return 'resolved'
+        }
         let p = Proxy.revocable({}, {})
         p.revoke()
         class A {
@@ -223,11 +256,10 @@ describe('minify opt之檢測', function() {
                 this.abc = 1
             }
         }
-        for (let o of [['abc'], 'abc', () => {}, new Map([['abc', 1]]), new A(), p.proxy]) {
-            let r = await wdhm(h, o)
-            assert.ok(r === def, 'non-plain opt should be treated as not given')
+        for (let o of [['abc'], [], 'abc', '', 0, 5, true, () => {}, new Map([['abc', 1]]), new A(), p.proxy]) {
+            assert.strict.equal(await rejOf(o), 'invalid opt: must be a readable object')
         }
-        //非一般物件之opt不讀其鍵(V4: 視為未給): 原型為陣列之Proxy, 其ownKeys陷阱不得被呼叫
+        //非一般物件之opt不讀其鍵(V4): 原型為陣列之Proxy, 其ownKeys陷阱不得被呼叫
         let nOwnKeys = 0
         let px = new Proxy([], {
             ownKeys(t) {
@@ -235,7 +267,7 @@ describe('minify opt之檢測', function() {
                 return Reflect.ownKeys(t)
             },
         })
-        assert.strict.equal(await wdhm(h, px), def)
+        assert.strict.equal(await rejOf(px), 'invalid opt: must be a readable object')
         assert.strict.equal(nOwnKeys, 0)
     })
 
@@ -284,11 +316,8 @@ describe('minify 失敗通道', function() {
     })
 
     it('其餘錯誤reject固定訊息, 不轉出原錯誤之文字', async function() {
-        //V20: 訊息不含輸入值; 原錯誤訊息可能含輸入片段
-        let fnThrow = () => {
-            throw new Error('SECRET_E')
-        }
-        let m = await rejMsg(wdhm('<script>var SECRET_D = 1</script>', { minifyJS: fnThrow, continueOnMinifyError: false }))
+        //V20: 訊息不含輸入值; 原錯誤訊息可能含輸入片段. 使用端回呼所拋者另為原樣往外拋, 見test/unit-opt.test.mjs
+        let m = await rejMsg(wdhm('<script>var = SECRET_D</script>', { minifyJS: true, continueOnMinifyError: false }))
         assert.strict.equal(m, 'can not minify h')
     })
 

@@ -7,7 +7,7 @@ import { mkCopy, rmCopy, runNode } from './tools/runInCopy.mjs'
 
 
 //規格來源: 本套件定位「前後端皆可用」; README〈1.0.79 之升級說明〉: Node與瀏覽器共用同一份html-minifier核心(單一程式碼路徑), 瀏覽器不注入全域require、html-minifier;
-//JSDoc: 瀏覽器下minifyJS、minifyCSS、minifySVG只收假值或函數, 其他真值reject 'invalid opt.<鍵>: must be false or a function in browser'(裁定5甲)
+//JSDoc: 瀏覽器下minifyJS、minifyCSS、minifySVG只收假值或函數, 其他真值reject 'invalid opt.<鍵>: must be false or a function in browser'(裁定5甲); preset會啟用三者之一而該鍵未另給者reject
 //測試方式: 以副本執行toolg/gDistRollup.mjs產dist(跨套件規格〈自有套件之發布與建置腳本〉規則4), 於w-playwright之headless shell一次啟動、逐案開新分頁載入該dist
 //瀏覽器之取得: before內ensureChromium(未安裝時安裝一次, 時限依w-playwright之LAUNCH_HOOK_TIMEOUT_MS), 其後以autoInstall預設關啟動; 取不到即失敗, 不略過
 describe('瀏覽器(headless shell)執行toolg/gDistRollup.mjs之產物', function() {
@@ -122,10 +122,48 @@ describe('瀏覽器(headless shell)執行toolg/gDistRollup.mjs之產物', functi
                 assert.strict.deepEqual(r[k][vn], { out: plain }, `${k}=${vn}`)
             }
         }
-        //函數由html-minifier呼叫(使用端自備之壓縮器)
-        assert.strict.deepEqual(r.minifyJS.fn, { out: '<script>Z</script><style>body { color : red ; margin : 0px }</style><svg><rect x="1" y="1" width="2" height="2"></rect></svg>' })
-        assert.strict.deepEqual(r.minifyCSS.fn, { out: '<script>var a = 1;  var b = 2;</script><style>Z</style><svg><rect x="1" y="1" width="2" height="2"></rect></svg>' })
-        assert.ok(r.minifySVG.fn.out !== undefined, 'minifySVG function should not be rejected')
+        //函數由html-minifier呼叫(使用端自備之壓縮器), 以輸出全文驗: 只驗[未被拒]者, 選項被忽略亦會通過
+        let chkFn = (r) => {
+            assert.strict.deepEqual(r.minifyJS.fn, { out: '<script>Z</script><style>body { color : red ; margin : 0px }</style><svg><rect x="1" y="1" width="2" height="2"></rect></svg>' })
+            assert.strict.deepEqual(r.minifyCSS.fn, { out: '<script>var a = 1;  var b = 2;</script><style>Z</style><svg><rect x="1" y="1" width="2" height="2"></rect></svg>' })
+            assert.strict.deepEqual(r.minifySVG.fn, { out: '<script>var a = 1;  var b = 2;</script><style>body { color : red ; margin : 0px }</style>Z' }) //minifySVG之函數收整個svg元素
+        }
+        chkFn(r)
+        //忽略選項之替身(輸出同未給該選項)須不通過
+        for (let k of ['minifyJS', 'minifyCSS', 'minifySVG']) {
+            assert.throws(() => chkFn({ ...r, [k]: { fn: { out: plain } } }), assert.AssertionError, `ignoring opt.${k} should be detected`)
+        }
+    })
+
+    it('瀏覽器下preset會啟用minifyJS、minifyCSS、minifySVG者reject, 三鍵皆明給或preset不啟用者照常', async function() {
+        //README〈選項〉: 瀏覽器不支援之壓縮不得靜默不做
+        let r = await inPage(async () => {
+            let f = window['w-data-html-minify']
+            let h = '<script>var a = 1;  var b = 2;</script><p> x </p>'
+            let res = {}
+            let os = {
+                comprehensive: { preset: 'comprehensive' },
+                off: { preset: 'comprehensive', minifyJS: false, minifyCSS: false, minifySVG: false },
+                partial: { preset: 'comprehensive', minifyJS: (t) => 'Z', minifyCSS: false },
+                conservative: { preset: 'conservative' },
+            }
+            for (let k in os) {
+                try {
+                    res[k] = { out: await f(h, os[k]) }
+                }
+                catch (e) {
+                    res[k] = { err: String(e && e.message) }
+                }
+            }
+            return res
+        })
+        let err = 'invalid opt.preset: must not enable minifyJS, minifyCSS or minifySVG in browser'
+        assert.strict.deepEqual(r, {
+            comprehensive: { err },
+            off: { out: '<script>var a = 1;  var b = 2;</script><p>x' },
+            partial: { err },
+            conservative: { out: '<script>var a = 1;  var b = 2;</script><p> x </p>' },
+        })
     })
 
 })

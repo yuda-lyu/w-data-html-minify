@@ -8,6 +8,17 @@
 - 以副本測試 toolg 腳本時,副本須放在套件內(`test/_tmp/<名>/`),腳本與 rollup 才解析得到套件根的 `node_modules`(`w-package-tools`、`wsemi`、`html-minifier`);`rollupFile` 以 cwd 的 `package.json` 取版本,副本須含 `package.json`.
 - jsdoc 重產 `docs/` 後,`docs/*.html` 的差異只有末行產生時間戳記;`dist/` 在相同原始碼與依賴下可位元組重現.
 
+## 選項之檢測與新舊比對(2026-12-29)
+
+- html-minifier 以「內容＋設定」為鍵存行程內之快取,設定之識別於呼叫當下算出,內層物件卻在非同步段才讀.故探測「呼叫後改動 opt 是否影響結果」時,各案之內容須互異,否則命中前一案之快取而看似沒有影響;錯誤結果亦會留在快取而影響其後同內容之呼叫.
+- 新舊逐字比對時,新舊須各起一個行程執行再比對輸出檔;同一行程內先後執行會共用上述快取,使第二者取得第一者之結果而必然相同.
+- 使用端直接給函數之 `minifyJS`、`minifyCSS`、`minifySVG`、`minifyURLs`,其錯誤不受 `continueOnMinifyError` 保護而直接拋出;`canMinify*` 三個回呼則在預設下被略過並只記錄.要驗「回呼之錯誤原樣傳出」時兩者之設定不同.
+- 純空白之輸入,html-minifier 不論 `collapseWhitespace` 皆得 `''`,只有 `conservativeCollapse`、`preserveLineBreaks` 會留下空白或換行.
+- 只比耗時之檢查看不出實作壞掉:未閉合之 `<%` 形狀本來就是解析錯誤,原測試吞掉 reject 而長期沒有人發現.耗時類之測試須同時驗每次呼叫之結果,並以每次皆失敗之替身證明會紅.
+- 以自有屬性辨認「收到的是原物件還是複本」時,該屬性須以 `Object.defineProperty` 設為不可列舉:`cloneData` 複製正規式時會連同可列舉之自有屬性一併帶過去,原物件與複本都有,測不出差別.
+- `getOptReader` 之 `rejectUnknown` 於 opt 非一般物件時會拋 `invalid opt: must be a readable object`(`undefined`、`null` 仍為未給),故 opt 直接交給它,不先換成 `{}`.
+- 瀏覽器分支可在 Node 內測:選項於呼叫當下檢測,呼叫前把 `process.versions` 暫改為 `{}`、呼叫返回後立即還原,再等待結果即可;`mocha --parallel` 下各檔為不同行程,不互相影響.
+
 ## html-minifier 5.5.x 升版(2026-12-16 升 5.5.3)
 
 - 既有 18 案與本套件內之 html 檔在 5.5.1 與 5.5.3 下輸出完全相同,上游之行為修正(`<pre>` 內行內元素結尾之換行、帶空白之 `script`／`style` 之 `type`)只在針對性輸入上出現:**語料相同不代表輸出不變**,須逐條讀兩版 `src/` 差異、自擬觸發輸入,並在舊版上先見紅.
